@@ -1,0 +1,261 @@
+{
+ "items": [
+  {
+   "location": {
+    "locationId": "in-mumbai",
+    "name": "Mumbai",
+    "region": "Maharashtra",
+    "latitude": 19.076,
+    "longitude": 72.8777
+   },
+   "risk": {
+    "riskScore": 80,
+    "riskLevel": "high_indicator",
+    "calculatedAt": "2026-12-11T20:55:12Z",
+    "dataQuality": {
+     "status": "validated",
+     "latestObservationAt": "2026-12-11T21:00:00Z",
+     "stale": false,
+     "missingInputs": [],
+     "coverage": {
+      "recent24h": 1.0,
+      "recent72h": 1.0,
+      "forecast24h": 1.0,
+      "forecast48h": 1.0
+     },
+     "suspectCount": 0,
+     "invalidCount": 0,
+     "missingCount": 0
+    }
+   }
+  },
+  {
+   "location": {
+    "locationId": "in-thane",
+    "name": "Thane",
+    "region": "Maharashtra",
+    "latitude": 19.2183,
+    "longitude": 72.9781
+   },
+   "risk": {
+    "riskScore": 59,
+    "riskLevel": "elevated_indicator",
+    "calculatedAt": "2026-12-11T20:55:12Z",
+    "dataQuality": {
+     "status": "validated",
+     "latestObservationAt": "2026-12-11T21:00:00Z",
+     "stale": false,
+     "missingInputs": [],
+     "coverage": {
+      "recent24h": 1.0,
+      "recent72h": 1.0,
+      "forecast24h": 1.0,
+      "forecast48h": 1.0
+     },
+     "suspectCount": 0,
+     "invalidCount": 0,
+     "missingCount": 0
+    }
+   }
+  },
+  {
+   "location": {
+    "locationId": "in-alibag",
+    "name": "Alibag (Raigad)",
+    "region": "Maharashtra",
+    "latitude": 18.6414,
+    "longitude": 72.8722
+   },
+   "risk": {
+    "riskScore": null,
+    "riskLevel": "insufficient_data",
+    "calculatedAt": "2026-12-11T20:55:12Z",
+    "dataQuality": {
+     "status": "missing",
+     "latestObservationAt": "2026-12-11T21:00:00Z",
+     "stale": false,
+     "missingInputs": [
+      "forecast_rainfall"
+     ],
+     "coverage": {
+      "recent24h": 1.0,
+      "recent72h": 1.0,
+      "forecast24h": 0.0,
+      "forecast48h": 0.0
+     },
+     "suspectCount": 0,
+     "invalidCount": 0,
+     "missingCount": 0
+    }
+   }
+  },
+  {
+   "location": {
+    "locationId": "in-ratnagiri",
+    "name": "Ratnagiri",
+    "region": "Maharashtra",
+    "latitude": 16.9902,
+    "longitude": 73.312
+   },
+   "risk": {
+    "riskScore": 97,
+    "riskLevel": "high_indicator",
+    "calculatedAt": "2026-12-11T20:55:12Z",
+    "dataQuality": {
+     "status": "validated",
+     "latestObservationAt": "2026-12-11T21:00:00Z",
+     "stale": false,
+     "missingInputs": [],
+     "coverage": {
+      "recent24h": 1.0,
+      "recent72h": 1.0,
+      "forecast24h": 1.0,
+      "forecast48h": 1.0
+     },
+     "suspectCount": 0,
+     "invalidCount": 0,
+     "missingCount": 0
+    }
+   }
+  },
+  {
+   "location": {
+    "locationId": "in-pune",
+    "name": "Pune",
+    "region": "Maharashtra",
+    "latitude": 18.5204,
+    "longitude": 73.8567
+   },
+   "risk": {
+    "riskScore": 5,
+    "riskLevel": "lower_indicator",
+    "calculatedAt": "2026-12-11T20:55:12Z",
+    "dataQuality": {
+     "status": "validated",
+     "latestObservationAt": "2026-12-11T21:00:00Z",
+     "stale": false,
+     "missingInputs": [],
+     "coverage": {
+      "recent24h": 1.0,
+      "recent72h": 1.0,
+      "forecast24h": 1.0,
+      "forecast48h": 1.0
+     },
+     "suspectCount": 0,
+     "invalidCount": 0,
+     "missingCount": 0
+    }
+   }
+  },
+  {
+   "location": {
+    "locationId": "in-nashik",
+    "name": "Nashik",
+    "region": "Maharashtra",
+    "latitude": 19.9975,
+    "longitude": 73.7898
+   },
+   "risk": {
+    "riskScore": 18,
+    "riskLevel": "lower_indicator",
+    "calculatedAt": "2026-12-11T20:55:12Z",
+    "dataQuality": {
+     "status": "validated",
+     "latestObservationAt": "2026-12-11T21:00:00Z",
+     "stale": false,
+     "missingInputs": [],
+     "coverage": {
+      "recent24h": 1.0,
+      "recent72h": 1.0,
+      "forecast24h": 1.0,
+      "forecast48h": 1.0
+     },
+     "suspectCount": 0,
+     "invalidCount": 0,
+     "missingCount": 0
+    }
+   }
+  },
+  {
+   "location": {
+    "locationId": "in-satara",
+    "name": "Satara",
+    "region": "Maharashtra",
+    "latitude": 17.6805,
+    "longitude": 74.0183
+   },
+   "risk": {
+    "riskScore": null,
+    "riskLevel": "insufficient_data",
+    "calculatedAt": "2026-12-10T15:07:12Z",
+    "dataQuality": {
+     "status": "stale",
+     "latestObservationAt": "2026-12-11T09:00:00Z",
+     "stale": true,
+     "missingInputs": [
+      "recent_rainfall",
+      "forecast_rainfall"
+     ],
+     "coverage": {
+      "recent24h": 0.5,
+      "recent72h": 0.833,
+      "forecast24h": 0.0,
+      "forecast48h": 0.0
+     },
+     "suspectCount": 0,
+     "invalidCount": 0,
+     "missingCount": 0
+    }
+   }
+  },
+  {
+   "location": {
+    "locationId": "in-kolhapur",
+    "name": "Kolhapur",
+    "region": "Maharashtra",
+    "latitude": 16.705,
+    "longitude": 74.2433
+   },
+   "risk": {
+    "riskScore": 34,
+    "riskLevel": "watch_indicator",
+    "calculatedAt": "2026-12-11T20:55:12Z",
+    "dataQuality": {
+     "status": "validated",
+     "latestObservationAt": "2026-12-11T21:00:00Z",
+     "stale": false,
+     "missingInputs": [],
+     "coverage": {
+      "recent24h": 1.0,
+      "recent72h": 1.0,
+      "forecast24h": 1.0,
+      "forecast48h": 1.0
+     },
+     "suspectCount": 0,
+     "invalidCount": 0,
+     "missingCount": 0
+    }
+   }
+  }
+ ],
+ "lastUpdated": "2026-12-11T20:55:12Z",
+ "insufficientMessage": "Insufficient or stale data: no risk indicator is shown. This does NOT mean the risk is low.",
+ "attribution": "Weather data by Open-Meteo.com (CC BY 4.0)",
+ "disclaimer": "DisasterWatch is an educational decision-support prototype. Its indicators are estimates from public data and documented assumptions. It is NOT an official warning service and must not replace guidance from local authorities.",
+ "officialLinks": [
+  {
+   "name": "India Meteorological Department",
+   "url": "https://mausam.imd.gov.in/"
+  },
+  {
+   "name": "National Disaster Management Authority",
+   "url": "https://ndma.gov.in/"
+  },
+  {
+   "name": "India-WRIS Flood Forecasting",
+   "url": "https://ffs.india-water.gov.in/"
+  }
+ ],
+ "sample": true,
+ "sampleLabel": "SAMPLE DATA - synthetic, generated for demonstration. Not live observations."
+}

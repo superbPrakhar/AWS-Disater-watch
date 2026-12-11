@@ -1,0 +1,33 @@
+name: deploy
+# Manual deployment using short-lived credentials from an IAM role assumed via GitHub OIDC.
+# Create the role first (trust policy limited to this repo/branch) and store its ARN in the
+# repository variable AWS_DEPLOY_ROLE_ARN. No long-lived AWS keys are stored in GitHub.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        options: [dev, prod]
+        default: dev
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - uses: aws-actions/setup-sam@v2
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - run: pip install boto3 && python -m pip install pytest && (cd backend && python -m pytest -q)
+      - run: ./scripts/deploy.sh "${{ inputs.environment }}" "${{ vars.SENDER_EMAIL }}" "${{ vars.ALARM_EMAIL }}"

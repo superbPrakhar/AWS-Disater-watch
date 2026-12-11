@@ -1,0 +1,438 @@
+{
+ "locationId": "in-ratnagiri",
+ "items": [
+  {
+   "asOf": "2026-12-09T22:00:00Z",
+   "riskScore": 31,
+   "riskLevel": "watch_indicator",
+   "status": "validated",
+   "recentAccum24h": 0.0,
+   "forecastAccum24h": 24.9,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-09T23:00:00Z",
+   "riskScore": 32,
+   "riskLevel": "watch_indicator",
+   "status": "validated",
+   "recentAccum24h": 0.0,
+   "forecastAccum24h": 29.4,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-10T00:00:00Z",
+   "riskScore": 34,
+   "riskLevel": "watch_indicator",
+   "status": "validated",
+   "recentAccum24h": 0.1,
+   "forecastAccum24h": 35.6,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-10T01:00:00Z",
+   "riskScore": 36,
+   "riskLevel": "watch_indicator",
+   "status": "validated",
+   "recentAccum24h": 0.1,
+   "forecastAccum24h": 42.3,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-10T02:00:00Z",
+   "riskScore": 38,
+   "riskLevel": "watch_indicator",
+   "status": "validated",
+   "recentAccum24h": 0.1,
+   "forecastAccum24h": 50.7,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-10T03:00:00Z",
+   "riskScore": 40,
+   "riskLevel": "watch_indicator",
+   "status": "validated",
+   "recentAccum24h": 0.2,
+   "forecastAccum24h": 59.0,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-10T04:00:00Z",
+   "riskScore": 43,
+   "riskLevel": "watch_indicator",
+   "status": "validated",
+   "recentAccum24h": 0.2,
+   "forecastAccum24h": 70.9,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-10T05:00:00Z",
+   "riskScore": 46,
+   "riskLevel": "watch_indicator",
+   "status": "validated",
+   "recentAccum24h": 0.3,
+   "forecastAccum24h": 81.9,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-10T06:00:00Z",
+   "riskScore": 48,
+   "riskLevel": "watch_indicator",
+   "status": "validated",
+   "recentAccum24h": 0.5,
+   "forecastAccum24h": 92.4,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-10T07:00:00Z",
+   "riskScore": 50,
+   "riskLevel": "elevated_indicator",
+   "status": "validated",
+   "recentAccum24h": 0.7,
+   "forecastAccum24h": 108.4,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-10T08:00:00Z",
+   "riskScore": 50,
+   "riskLevel": "elevated_indicator",
+   "status": "validated",
+   "recentAccum24h": 0.8,
+   "forecastAccum24h": 126.9,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-10T09:00:00Z",
+   "riskScore": 50,
+   "riskLevel": "elevated_indicator",
+   "status": "validated",
+   "recentAccum24h": 1.1,
+   "forecastAccum24h": 145.1,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-10T10:00:00Z",
+   "riskScore": 51,
+   "riskLevel": "elevated_indicator",
+   "status": "validated",
+   "recentAccum24h": 1.5,
+   "forecastAccum24h": 163.3,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-10T11:00:00Z",
+   "riskScore": 51,
+   "riskLevel": "elevated_indicator",
+   "status": "validated",
+   "recentAccum24h": 1.8,
+   "forecastAccum24h": 186.1,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-10T12:00:00Z",
+   "riskScore": 51,
+   "riskLevel": "elevated_indicator",
+   "status": "validated",
+   "recentAccum24h": 2.3,
+   "forecastAccum24h": 210.7,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-10T13:00:00Z",
+   "riskScore": 51,
+   "riskLevel": "elevated_indicator",
+   "status": "validated",
+   "recentAccum24h": 3.2,
+   "forecastAccum24h": 226.2,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-10T14:00:00Z",
+   "riskScore": 52,
+   "riskLevel": "elevated_indicator",
+   "status": "validated",
+   "recentAccum24h": 4.2,
+   "forecastAccum24h": 247.8,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-10T15:00:00Z",
+   "riskScore": 52,
+   "riskLevel": "elevated_indicator",
+   "status": "validated",
+   "recentAccum24h": 5.2,
+   "forecastAccum24h": 264.6,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-10T16:00:00Z",
+   "riskScore": 52,
+   "riskLevel": "elevated_indicator",
+   "status": "validated",
+   "recentAccum24h": 6.5,
+   "forecastAccum24h": 285.4,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-10T17:00:00Z",
+   "riskScore": 53,
+   "riskLevel": "elevated_indicator",
+   "status": "validated",
+   "recentAccum24h": 8.1,
+   "forecastAccum24h": 305.2,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-10T18:00:00Z",
+   "riskScore": 54,
+   "riskLevel": "elevated_indicator",
+   "status": "validated",
+   "recentAccum24h": 10.7,
+   "forecastAccum24h": 327.0,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-10T19:00:00Z",
+   "riskScore": 55,
+   "riskLevel": "elevated_indicator",
+   "status": "validated",
+   "recentAccum24h": 13.1,
+   "forecastAccum24h": 351.9,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-10T20:00:00Z",
+   "riskScore": 56,
+   "riskLevel": "elevated_indicator",
+   "status": "validated",
+   "recentAccum24h": 16.6,
+   "forecastAccum24h": 377.8,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-10T21:00:00Z",
+   "riskScore": 57,
+   "riskLevel": "elevated_indicator",
+   "status": "validated",
+   "recentAccum24h": 20.8,
+   "forecastAccum24h": 395.2,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-10T22:00:00Z",
+   "riskScore": 59,
+   "riskLevel": "elevated_indicator",
+   "status": "validated",
+   "recentAccum24h": 24.9,
+   "forecastAccum24h": 409.4,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-10T23:00:00Z",
+   "riskScore": 60,
+   "riskLevel": "elevated_indicator",
+   "status": "validated",
+   "recentAccum24h": 29.4,
+   "forecastAccum24h": 434.2,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-11T00:00:00Z",
+   "riskScore": 62,
+   "riskLevel": "elevated_indicator",
+   "status": "validated",
+   "recentAccum24h": 35.6,
+   "forecastAccum24h": 453.9,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-11T01:00:00Z",
+   "riskScore": 64,
+   "riskLevel": "elevated_indicator",
+   "status": "validated",
+   "recentAccum24h": 42.3,
+   "forecastAccum24h": 469.4,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-11T02:00:00Z",
+   "riskScore": 67,
+   "riskLevel": "elevated_indicator",
+   "status": "validated",
+   "recentAccum24h": 50.7,
+   "forecastAccum24h": 477.6,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-11T03:00:00Z",
+   "riskScore": 70,
+   "riskLevel": "elevated_indicator",
+   "status": "validated",
+   "recentAccum24h": 59.0,
+   "forecastAccum24h": 484.3,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-11T04:00:00Z",
+   "riskScore": 74,
+   "riskLevel": "elevated_indicator",
+   "status": "validated",
+   "recentAccum24h": 70.9,
+   "forecastAccum24h": 494.6,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-11T05:00:00Z",
+   "riskScore": 78,
+   "riskLevel": "high_indicator",
+   "status": "validated",
+   "recentAccum24h": 81.9,
+   "forecastAccum24h": 500.6,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-11T06:00:00Z",
+   "riskScore": 81,
+   "riskLevel": "high_indicator",
+   "status": "validated",
+   "recentAccum24h": 92.4,
+   "forecastAccum24h": 508.4,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-11T07:00:00Z",
+   "riskScore": 85,
+   "riskLevel": "high_indicator",
+   "status": "validated",
+   "recentAccum24h": 108.4,
+   "forecastAccum24h": 508.5,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-11T08:00:00Z",
+   "riskScore": 87,
+   "riskLevel": "high_indicator",
+   "status": "validated",
+   "recentAccum24h": 126.9,
+   "forecastAccum24h": 504.3,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-11T09:00:00Z",
+   "riskScore": 89,
+   "riskLevel": "high_indicator",
+   "status": "validated",
+   "recentAccum24h": 145.1,
+   "forecastAccum24h": 499.3,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-11T10:00:00Z",
+   "riskScore": 91,
+   "riskLevel": "high_indicator",
+   "status": "validated",
+   "recentAccum24h": 163.3,
+   "forecastAccum24h": 489.8,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-11T11:00:00Z",
+   "riskScore": 95,
+   "riskLevel": "high_indicator",
+   "status": "validated",
+   "recentAccum24h": 186.1,
+   "forecastAccum24h": 474.7,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-11T12:00:00Z",
+   "riskScore": 96,
+   "riskLevel": "high_indicator",
+   "status": "validated",
+   "recentAccum24h": 210.7,
+   "forecastAccum24h": 457.4,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-11T13:00:00Z",
+   "riskScore": 96,
+   "riskLevel": "high_indicator",
+   "status": "validated",
+   "recentAccum24h": 226.2,
+   "forecastAccum24h": 449.0,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-11T14:00:00Z",
+   "riskScore": 96,
+   "riskLevel": "high_indicator",
+   "status": "validated",
+   "recentAccum24h": 247.8,
+   "forecastAccum24h": 433.5,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-11T15:00:00Z",
+   "riskScore": 96,
+   "riskLevel": "high_indicator",
+   "status": "validated",
+   "recentAccum24h": 264.6,
+   "forecastAccum24h": 421.5,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-11T16:00:00Z",
+   "riskScore": 96,
+   "riskLevel": "high_indicator",
+   "status": "validated",
+   "recentAccum24h": 285.4,
+   "forecastAccum24h": 404.1,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-11T17:00:00Z",
+   "riskScore": 96,
+   "riskLevel": "high_indicator",
+   "status": "validated",
+   "recentAccum24h": 305.2,
+   "forecastAccum24h": 386.3,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-11T18:00:00Z",
+   "riskScore": 96,
+   "riskLevel": "high_indicator",
+   "status": "validated",
+   "recentAccum24h": 327.0,
+   "forecastAccum24h": 364.6,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-11T19:00:00Z",
+   "riskScore": 97,
+   "riskLevel": "high_indicator",
+   "status": "validated",
+   "recentAccum24h": 351.9,
+   "forecastAccum24h": 340.2,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-11T20:00:00Z",
+   "riskScore": 97,
+   "riskLevel": "high_indicator",
+   "status": "validated",
+   "recentAccum24h": 377.8,
+   "forecastAccum24h": 313.2,
+   "rulesetVersion": "prototype-1.0"
+  },
+  {
+   "asOf": "2026-12-11T21:00:00Z",
+   "riskScore": 97,
+   "riskLevel": "high_indicator",
+   "status": "validated",
+   "recentAccum24h": 395.2,
+   "forecastAccum24h": 293.3,
+   "rulesetVersion": "prototype-1.0"
+  }
+ ],
+ "sample": true
+}

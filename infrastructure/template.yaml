@@ -1,0 +1,695 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: DisasterWatch - serverless rainfall risk-indicator platform (educational prototype, not an official warning service).
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, prod]
+  SenderEmail:
+    Type: String
+    Description: SES-verified sender address used for notification emails.
+  AlarmEmail:
+    Type: String
+    Default: ""
+    Description: Optional. Receives CloudWatch alarm and budget emails.
+  IngestionRate:
+    Type: String
+    Default: rate(1 hour)
+    Description: EventBridge Scheduler expression. Keep modest to control cost and respect provider limits.
+  LogRetentionDays:
+    Type: Number
+    Default: 30
+  MonthlyBudgetUsd:
+    Type: Number
+    Default: 10
+  ExtraCorsOrigin:
+    Type: String
+    Default: http://localhost:4200
+    Description: Additional allowed browser origin (local development).
+
+Conditions:
+  HasAlarmEmail: !Not [!Equals [!Ref AlarmEmail, ""]]
+  IsProd: !Equals [!Ref Environment, prod]
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [arm64]
+    MemorySize: 256
+    Timeout: 30
+    CodeUri: ../backend/
+    Environment:
+      Variables:
+        ENVIRONMENT: !Ref Environment
+        DATA_BUCKET: !Ref DataBucket
+        LOCATIONS_TABLE: !Ref LocationsTable
+        INDICATORS_TABLE: !Ref IndicatorsTable
+        SUBSCRIPTIONS_TABLE: !Ref SubscriptionsTable
+        NOTIFICATIONS_TABLE: !Ref NotificationsTable
+        RUNS_TABLE: !Ref RunsTable
+
+Resources:
+  # ------------------------------------------------------------------ storage
+  DataBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      VersioningConfiguration: !If
+        - IsProd
+        - {Status: Enabled}
+        - !Ref AWS::NoValue
+      LifecycleConfiguration:
+        Rules:
+          - {Id: expire-raw, Status: Enabled, Prefix: raw/, ExpirationInDays: 90}
+          - {Id: expire-quarantine, Status: Enabled, Prefix: quarantine/, ExpirationInDays: 90}
+          - {Id: expire-exports, Status: Enabled, Prefix: exports/, ExpirationInDays: 30}
+          - {Id: abort-multipart, Status: Enabled, AbortIncompleteMultipartUpload: {DaysAfterInitiation: 2}}
+
+  DataBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref DataBucket
+      PolicyDocument:
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource: [!GetAtt DataBucket.Arn, !Sub "${DataBucket.Arn}/*"]
+            Condition: {Bool: {"aws:SecureTransport": "false"}}
+
+  LocationsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: locationId, AttributeType: S}]
+      KeySchema: [{AttributeName: locationId, KeyType: HASH}]
+
+  IndicatorsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: locationId, AttributeType: S}
+        - {AttributeName: observedAt, AttributeType: S}
+      KeySchema:
+        - {AttributeName: locationId, KeyType: HASH}
+        - {AttributeName: observedAt, KeyType: RANGE}
+      StreamSpecification: {StreamViewType: NEW_IMAGE}
+
+  SubscriptionsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      PointInTimeRecoverySpecification: {PointInTimeRecoveryEnabled: !If [IsProd, true, false]}
+      AttributeDefinitions:
+        - {AttributeName: userId, AttributeType: S}
+        - {AttributeName: subscriptionId, AttributeType: S}
+        - {AttributeName: locationId, AttributeType: S}
+      KeySchema:
+        - {AttributeName: userId, KeyType: HASH}
+        - {AttributeName: subscriptionId, KeyType: RANGE}
+      GlobalSecondaryIndexes:
+        - IndexName: byLocation
+          KeySchema:
+            - {AttributeName: locationId, KeyType: HASH}
+            - {AttributeName: subscriptionId, KeyType: RANGE}
+          Projection: {ProjectionType: ALL}
+
+  NotificationsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      PointInTimeRecoverySpecification: {PointInTimeRecoveryEnabled: !If [IsProd, true, false]}
+      AttributeDefinitions:
+        - {AttributeName: userId, AttributeType: S}
+        - {AttributeName: notificationId, AttributeType: S}
+      KeySchema:
+        - {AttributeName: userId, KeyType: HASH}
+        - {AttributeName: notificationId, KeyType: RANGE}
+
+  RunsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: provider, AttributeType: S}
+        - {AttributeName: startedAt, AttributeType: S}
+      KeySchema:
+        - {AttributeName: provider, KeyType: HASH}
+        - {AttributeName: startedAt, KeyType: RANGE}
+      TimeToLiveSpecification: {AttributeName: expiresAt, Enabled: true}
+
+  # ------------------------------------------------------------------- queues
+  ProcessingDlq:
+    Type: AWS::SQS::Queue
+    Properties: {SqsManagedSseEnabled: true, MessageRetentionPeriod: 1209600}
+  ProcessingQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      SqsManagedSseEnabled: true
+      VisibilityTimeout: 180   # >= 6x the consumer timeout (30 s)
+      RedrivePolicy: {deadLetterTargetArn: !GetAtt ProcessingDlq.Arn, maxReceiveCount: 3}
+
+  RiskDlq:
+    Type: AWS::SQS::Queue
+    Properties: {SqsManagedSseEnabled: true, MessageRetentionPeriod: 1209600}
+  RiskQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      SqsManagedSseEnabled: true
+      VisibilityTimeout: 180
+      RedrivePolicy: {deadLetterTargetArn: !GetAtt RiskDlq.Arn, maxReceiveCount: 3}
+
+  NotificationDlq:
+    Type: AWS::SQS::Queue
+    Properties: {SqsManagedSseEnabled: true, MessageRetentionPeriod: 1209600}
+  NotificationQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      SqsManagedSseEnabled: true
+      VisibilityTimeout: 180
+      RedrivePolicy: {deadLetterTargetArn: !GetAtt NotificationDlq.Arn, maxReceiveCount: 5}
+
+  StreamFailureDlq:
+    Type: AWS::SQS::Queue
+    Properties: {SqsManagedSseEnabled: true, MessageRetentionPeriod: 1209600}
+
+  # --------------------------------------------------------------------- auth
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub disasterwatch-${Environment}
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      AccountRecoverySetting:
+        RecoveryMechanisms: [{Name: verified_email, Priority: 1}]
+      Policies:
+        PasswordPolicy: {MinimumLength: 12, RequireLowercase: true, RequireUppercase: true, RequireNumbers: true, RequireSymbols: false}
+      MfaConfiguration: "OFF"
+      Schema: [{Name: email, Required: true, Mutable: true}]
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref UserPool
+      GenerateSecret: false   # browser SPA: authorization-code flow with PKCE, no client secret
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid, email, profile]
+      SupportedIdentityProviders: [COGNITO]
+      CallbackURLs:
+        - !Sub "https://${Distribution.DomainName}/auth/callback"
+        - !Sub "${ExtraCorsOrigin}/auth/callback"
+      LogoutURLs:
+        - !Sub "https://${Distribution.DomainName}/"
+        - !Sub "${ExtraCorsOrigin}/"
+      ExplicitAuthFlows: [ALLOW_REFRESH_TOKEN_AUTH]
+      PreventUserExistenceErrors: ENABLED
+      AccessTokenValidity: 60
+      IdTokenValidity: 60
+      RefreshTokenValidity: 7
+      TokenValidityUnits: {AccessToken: minutes, IdToken: minutes, RefreshToken: days}
+
+  UserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      UserPoolId: !Ref UserPool
+      Domain: !Sub disasterwatch-${Environment}-${AWS::AccountId}
+
+  AdminGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: {UserPoolId: !Ref UserPool, GroupName: admin, Description: Pipeline and source administrators}
+  AnalystGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: {UserPoolId: !Ref UserPool, GroupName: analyst, Description: Data-quality reviewers}
+
+  # ---------------------------------------------------------------------- API
+  ApiAccessLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: {RetentionInDays: !Ref LogRetentionDays}
+
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref Environment
+      CorsConfiguration:
+        AllowOrigins:
+          - !Sub "https://${Distribution.DomainName}"
+          - !Ref ExtraCorsOrigin
+        AllowMethods: [GET, POST, PATCH, DELETE, OPTIONS]
+        AllowHeaders: [Authorization, Content-Type]
+        MaxAge: 600
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 25
+      AccessLogSettings:
+        DestinationArn: !GetAtt ApiAccessLogs.Arn
+        Format: '{"requestId":"$context.requestId","routeKey":"$context.routeKey","status":"$context.status","latency":"$context.responseLatency","ip":"$context.identity.sourceIp"}'
+      Auth:
+        Authorizers:
+          CognitoJwt:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}"
+              audience: [!Ref UserPoolClient]
+
+  # ---------------------------------------------------------------- functions
+  IngestLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: {RetentionInDays: !Ref LogRetentionDays}
+  IngestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: functions.ingest_provider.app.handler
+      Timeout: 120
+      LoggingConfig: {LogGroup: !Ref IngestLogs}
+      Environment:
+        Variables:
+          PROCESSING_QUEUE_URL: !Ref ProcessingQueue
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - {Effect: Allow, Action: [dynamodb:Scan], Resource: !GetAtt LocationsTable.Arn}
+            - {Effect: Allow, Action: [dynamodb:PutItem], Resource: !GetAtt RunsTable.Arn}
+            - {Effect: Allow, Action: [s3:PutObject], Resource: !Sub "${DataBucket.Arn}/raw/*"}
+            - {Effect: Allow, Action: [sqs:SendMessage], Resource: !GetAtt ProcessingQueue.Arn}
+      Events:
+        Schedule:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: !Ref IngestionRate
+            Input: "{}"
+
+  ValidateLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: {RetentionInDays: !Ref LogRetentionDays}
+  ValidateFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: functions.validate_normalize.app.handler
+      LoggingConfig: {LogGroup: !Ref ValidateLogs}
+      Environment:
+        Variables:
+          RISK_QUEUE_URL: !Ref RiskQueue
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - {Effect: Allow, Action: [s3:GetObject], Resource: !Sub "${DataBucket.Arn}/raw/*"}
+            - {Effect: Allow, Action: [s3:PutObject], Resource: [!Sub "${DataBucket.Arn}/curated/*", !Sub "${DataBucket.Arn}/quarantine/*"]}
+            - {Effect: Allow, Action: [sqs:SendMessage], Resource: !GetAtt RiskQueue.Arn}
+      Events:
+        Processing:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt ProcessingQueue.Arn
+            BatchSize: 5
+            FunctionResponseTypes: [ReportBatchItemFailures]
+            ScalingConfig: {MaximumConcurrency: 5}
+
+  RiskLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: {RetentionInDays: !Ref LogRetentionDays}
+  RiskFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: functions.calculate_risk.app.handler
+      LoggingConfig: {LogGroup: !Ref RiskLogs}
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - {Effect: Allow, Action: [s3:GetObject], Resource: !Sub "${DataBucket.Arn}/curated/*"}
+            - {Effect: Allow, Action: [dynamodb:PutItem], Resource: !GetAtt IndicatorsTable.Arn}
+      Events:
+        Risk:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt RiskQueue.Arn
+            BatchSize: 5
+            FunctionResponseTypes: [ReportBatchItemFailures]
+            ScalingConfig: {MaximumConcurrency: 5}
+
+  EvaluateLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: {RetentionInDays: !Ref LogRetentionDays}
+  EvaluateFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: functions.evaluate_subscriptions.app.handler
+      LoggingConfig: {LogGroup: !Ref EvaluateLogs}
+      Environment:
+        Variables:
+          NOTIFICATION_QUEUE_URL: !Ref NotificationQueue
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - {Effect: Allow, Action: [dynamodb:Query], Resource: !Sub "${SubscriptionsTable.Arn}/index/byLocation"}
+            - {Effect: Allow, Action: [sqs:SendMessage], Resource: !GetAtt NotificationQueue.Arn}
+      Events:
+        Stream:
+          Type: DynamoDB
+          Properties:
+            Stream: !GetAtt IndicatorsTable.StreamArn
+            StartingPosition: LATEST
+            BatchSize: 25
+            MaximumRetryAttempts: 3
+            BisectBatchOnFunctionError: true
+            DestinationConfig:
+              OnFailure: {Type: SQS, Destination: !GetAtt StreamFailureDlq.Arn}
+            FilterCriteria:
+              Filters:
+                - Pattern: '{"eventName": ["INSERT", "MODIFY"]}'
+
+  NotifyLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: {RetentionInDays: !Ref LogRetentionDays}
+  NotifyFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: functions.send_notification.app.handler
+      LoggingConfig: {LogGroup: !Ref NotifyLogs}
+      Environment:
+        Variables:
+          SENDER_EMAIL: !Ref SenderEmail
+          APP_URL: !Sub "https://${Distribution.DomainName}"
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - {Effect: Allow, Action: [dynamodb:PutItem, dynamodb:GetItem, dynamodb:UpdateItem], Resource: !GetAtt NotificationsTable.Arn}
+            - {Effect: Allow, Action: [dynamodb:GetItem], Resource: !GetAtt LocationsTable.Arn}
+            - Effect: Allow
+              Action: [ses:SendEmail]
+              Resource: "*"
+              Condition: {StringEquals: {"ses:FromAddress": !Ref SenderEmail}}
+      Events:
+        Notify:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt NotificationQueue.Arn
+            BatchSize: 5
+            FunctionResponseTypes: [ReportBatchItemFailures]
+            ScalingConfig: {MaximumConcurrency: 2}
+
+  DashboardLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: {RetentionInDays: !Ref LogRetentionDays}
+  DashboardFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: functions.get_dashboard.app.handler
+      LoggingConfig: {LogGroup: !Ref DashboardLogs}
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - {Effect: Allow, Action: [dynamodb:Scan, dynamodb:GetItem], Resource: !GetAtt LocationsTable.Arn}
+            - {Effect: Allow, Action: [dynamodb:Query], Resource: !GetAtt IndicatorsTable.Arn}
+      Events:
+        Health: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Method: GET, Path: /health}}
+        Search: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Method: GET, Path: /locations/search}}
+        Risk: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Method: GET, Path: "/locations/{locationId}/risk"}}
+        History: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Method: GET, Path: "/locations/{locationId}/history"}}
+        Summary: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Method: GET, Path: /dashboard/summary}}
+
+  SubscriptionsLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: {RetentionInDays: !Ref LogRetentionDays}
+  SubscriptionsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: functions.manage_subscriptions.app.handler
+      LoggingConfig: {LogGroup: !Ref SubscriptionsLogs}
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - {Effect: Allow, Action: [dynamodb:Query, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:DeleteItem], Resource: !GetAtt SubscriptionsTable.Arn}
+            - {Effect: Allow, Action: [dynamodb:Query], Resource: !GetAtt NotificationsTable.Arn}
+            - {Effect: Allow, Action: [dynamodb:GetItem], Resource: !GetAtt LocationsTable.Arn}
+      Events:
+        List: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Method: GET, Path: /subscriptions, Auth: {Authorizer: CognitoJwt}}}
+        Create: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Method: POST, Path: /subscriptions, Auth: {Authorizer: CognitoJwt}}}
+        Patch: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Method: PATCH, Path: "/subscriptions/{subscriptionId}", Auth: {Authorizer: CognitoJwt}}}
+        Delete: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Method: DELETE, Path: "/subscriptions/{subscriptionId}", Auth: {Authorizer: CognitoJwt}}}
+        Notifications: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Method: GET, Path: /notifications, Auth: {Authorizer: CognitoJwt}}}
+
+  AdminLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: {RetentionInDays: !Ref LogRetentionDays}
+  AdminFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: functions.admin_source_health.app.handler
+      LoggingConfig: {LogGroup: !Ref AdminLogs}
+      Environment:
+        Variables:
+          PROCESSING_QUEUE_URL: !Ref ProcessingQueue
+          PROCESSING_DLQ_URL: !Ref ProcessingDlq
+          RISK_QUEUE_URL: !Ref RiskQueue
+          NOTIFICATION_QUEUE_URL: !Ref NotificationQueue
+          NOTIFICATION_DLQ_URL: !Ref NotificationDlq
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - {Effect: Allow, Action: [dynamodb:Scan], Resource: !GetAtt LocationsTable.Arn}
+            - {Effect: Allow, Action: [dynamodb:Query], Resource: [!GetAtt IndicatorsTable.Arn, !GetAtt RunsTable.Arn]}
+            - Effect: Allow
+              Action: [sqs:GetQueueAttributes]
+              Resource: [!GetAtt ProcessingQueue.Arn, !GetAtt ProcessingDlq.Arn, !GetAtt RiskQueue.Arn, !GetAtt NotificationQueue.Arn, !GetAtt NotificationDlq.Arn]
+      Events:
+        Health: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Method: GET, Path: /admin/source-health, Auth: {Authorizer: CognitoJwt}}}
+
+  # ----------------------------------------------------------------- frontend
+  FrontendBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  OriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub disasterwatch-${Environment}-oac
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  SecurityHeaders:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: !Sub disasterwatch-${Environment}-security-headers
+        SecurityHeadersConfig:
+          StrictTransportSecurity: {AccessControlMaxAgeSec: 31536000, IncludeSubdomains: true, Override: true}
+          ContentTypeOptions: {Override: true}
+          FrameOptions: {FrameOption: DENY, Override: true}
+          ReferrerPolicy: {ReferrerPolicy: strict-origin-when-cross-origin, Override: true}
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        DefaultRootObject: index.html
+        HttpVersion: http2and3
+        PriceClass: PriceClass_100
+        Origins:
+          - Id: frontend
+            DomainName: !GetAtt FrontendBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt OriginAccessControl.Id
+            S3OriginConfig: {OriginAccessIdentity: ""}
+        DefaultCacheBehavior:
+          TargetOriginId: frontend
+          ViewerProtocolPolicy: redirect-to-https
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6   # Managed-CachingOptimized
+          ResponseHeadersPolicyId: !Ref SecurityHeaders
+          Compress: true
+        CustomErrorResponses:   # single-page-app deep links
+          - {ErrorCode: 403, ResponseCode: 200, ResponsePagePath: /index.html, ErrorCachingMinTTL: 0}
+          - {ErrorCode: 404, ResponseCode: 200, ResponsePagePath: /index.html, ErrorCachingMinTTL: 0}
+
+  FrontendBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref FrontendBucket
+      PolicyDocument:
+        Statement:
+          - Sid: AllowCloudFrontRead
+            Effect: Allow
+            Principal: {Service: cloudfront.amazonaws.com}
+            Action: s3:GetObject
+            Resource: !Sub "${FrontendBucket.Arn}/*"
+            Condition:
+              StringEquals:
+                "AWS:SourceArn": !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribution}"
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource: [!GetAtt FrontendBucket.Arn, !Sub "${FrontendBucket.Arn}/*"]
+            Condition: {Bool: {"aws:SecureTransport": "false"}}
+
+  # --------------------------------------------------------------- monitoring
+  AlarmTopic:
+    Type: AWS::SNS::Topic
+  AlarmSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlarmEmail
+    Properties: {TopicArn: !Ref AlarmTopic, Protocol: email, Endpoint: !Ref AlarmEmail}
+
+  NoSuccessfulIngestAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: No successful ingestion for 3 hours (source stale).
+      Namespace: DisasterWatch
+      MetricName: IngestionSuccess
+      Dimensions: [{Name: provider, Value: open-meteo}]
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 3
+      Threshold: 1
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: breaching
+      AlarmActions: [!Ref AlarmTopic]
+  ProcessingDlqAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Messages reached the processing DLQ.
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions: [{Name: QueueName, Value: !GetAtt ProcessingDlq.QueueName}]
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+  RiskDlqAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Messages reached the risk DLQ.
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions: [{Name: QueueName, Value: !GetAtt RiskDlq.QueueName}]
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+  NotificationDlqAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Messages reached the notification DLQ.
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions: [{Name: QueueName, Value: !GetAtt NotificationDlq.QueueName}]
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+  QueueBacklogAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Oldest processing message older than 15 minutes.
+      Namespace: AWS/SQS
+      MetricName: ApproximateAgeOfOldestMessage
+      Dimensions: [{Name: QueueName, Value: !GetAtt ProcessingQueue.QueueName}]
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 900
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+  IngestErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Ingestion Lambda errors (sustained).
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{Name: FunctionName, Value: !Ref IngestFunction}]
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 2
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+  Api5xxAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: API Gateway 5xx responses.
+      Namespace: AWS/ApiGateway
+      MetricName: 5xx
+      Dimensions: [{Name: ApiId, Value: !Ref HttpApi}]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 5
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+
+  OpsDashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: !Sub DisasterWatch-${Environment}
+      DashboardBody: !Sub |
+        {"widgets":[
+          {"type":"metric","x":0,"y":0,"width":12,"height":6,"properties":{"title":"Ingestion success / failure","region":"${AWS::Region}","stat":"Sum","period":3600,"metrics":[["DisasterWatch","IngestionSuccess","provider","open-meteo"],[".","IngestionFailure",".","."]]}},
+          {"type":"metric","x":12,"y":0,"width":12,"height":6,"properties":{"title":"Invalid / missing records","region":"${AWS::Region}","stat":"Sum","period":3600,"metrics":[["DisasterWatch","InvalidRecords","provider","open-meteo"],[".","MissingRecords",".","."]]}},
+          {"type":"metric","x":0,"y":6,"width":12,"height":6,"properties":{"title":"Queue depth","region":"${AWS::Region}","stat":"Maximum","period":300,"metrics":[["AWS/SQS","ApproximateNumberOfMessagesVisible","QueueName","${ProcessingQueue.QueueName}"],["...","${RiskQueue.QueueName}"],["...","${NotificationQueue.QueueName}"]]}},
+          {"type":"metric","x":12,"y":6,"width":12,"height":6,"properties":{"title":"DLQ messages","region":"${AWS::Region}","stat":"Maximum","period":300,"metrics":[["AWS/SQS","ApproximateNumberOfMessagesVisible","QueueName","${ProcessingDlq.QueueName}"],["...","${RiskDlq.QueueName}"],["...","${NotificationDlq.QueueName}"]]}},
+          {"type":"metric","x":0,"y":12,"width":12,"height":6,"properties":{"title":"Lambda errors","region":"${AWS::Region}","stat":"Sum","period":300,"metrics":[["AWS/Lambda","Errors","FunctionName","${IngestFunction}"],["...","${ValidateFunction}"],["...","${RiskFunction}"],["...","${NotifyFunction}"],["...","${DashboardFunction}"],["...","${SubscriptionsFunction}"]]}},
+          {"type":"metric","x":12,"y":12,"width":12,"height":6,"properties":{"title":"API requests / 4xx / 5xx","region":"${AWS::Region}","stat":"Sum","period":300,"metrics":[["AWS/ApiGateway","Count","ApiId","${HttpApi}"],[".","4xx",".","."],[".","5xx",".","."]]}},
+          {"type":"metric","x":0,"y":18,"width":12,"height":6,"properties":{"title":"Notifications sent / failed / suppressed","region":"${AWS::Region}","stat":"Sum","period":3600,"metrics":[["DisasterWatch","NotificationsSent"],[".","NotificationsFailed"],[".","NotificationsSuppressed"]]}}
+        ]}
+
+  MonthlyBudget:
+    Type: AWS::Budgets::Budget
+    Condition: HasAlarmEmail
+    Properties:
+      Budget:
+        BudgetName: !Sub disasterwatch-${Environment}-monthly
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: {Amount: !Ref MonthlyBudgetUsd, Unit: USD}
+      NotificationsWithSubscribers:
+        - Notification: {NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 80, ThresholdType: PERCENTAGE}
+          Subscribers: [{SubscriptionType: EMAIL, Address: !Ref AlarmEmail}]
+        - Notification: {NotificationType: FORECASTED, ComparisonOperator: GREATER_THAN, Threshold: 100, ThresholdType: PERCENTAGE}
+          Subscribers: [{SubscriptionType: EMAIL, Address: !Ref AlarmEmail}]
+
+Outputs:
+  ApiUrl: {Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/${Environment}"}
+  SiteUrl: {Value: !Sub "https://${Distribution.DomainName}"}
+  CloudFrontDistributionId: {Value: !Ref Distribution}
+  FrontendBucketName: {Value: !Ref FrontendBucket}
+  DataBucketName: {Value: !Ref DataBucket}
+  LocationsTableName: {Value: !Ref LocationsTable}
+  UserPoolId: {Value: !Ref UserPool}
+  UserPoolClientId: {Value: !Ref UserPoolClient}
+  CognitoDomain: {Value: !Sub "https://${UserPoolDomain}.auth.${AWS::Region}.amazoncognito.com"}
+  IngestFunctionName: {Value: !Ref IngestFunction}

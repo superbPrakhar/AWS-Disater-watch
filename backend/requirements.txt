@@ -1,0 +1,2 @@
+# Runtime dependencies. boto3/botocore are provided by the AWS Lambda Python runtime,
+# and the HTTP client uses the standard library, so nothing needs packaging.

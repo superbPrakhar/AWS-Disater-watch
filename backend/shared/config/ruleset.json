@@ -1,0 +1,36 @@
+{
+  "version": "prototype-1.0",
+  "status": "prototype-unvalidated",
+  "hazard": "flood",
+  "description": "Configurable weighted rainfall rules. Full-scale values are documented prototype assumptions, not calibrated local thresholds.",
+  "weights": { "recent": 0.5, "forecast": 0.5, "geographic": 0.0 },
+  "recent": {
+    "components": {
+      "accum_24h": { "weight": 0.4, "fullScaleMm": 100, "label": "Observed/analysed rainfall, last 24 h" },
+      "accum_72h": { "weight": 0.4, "fullScaleMm": 200, "label": "Observed/analysed rainfall, last 72 h" },
+      "peak_hourly_24h": { "weight": 0.2, "fullScaleMm": 40, "label": "Peak hourly intensity, last 24 h" }
+    }
+  },
+  "forecast": {
+    "components": {
+      "accum_24h": { "weight": 0.5, "fullScaleMm": 100, "label": "Forecast rainfall, next 24 h" },
+      "accum_48h": { "weight": 0.5, "fullScaleMm": 150, "label": "Forecast rainfall, next 48 h" }
+    }
+  },
+  "bands": [
+    { "min": 0, "max": 24, "level": "lower_indicator", "label": "Lower indicator" },
+    { "min": 25, "max": 49, "level": "watch_indicator", "label": "Watch indicator" },
+    { "min": 50, "max": 74, "level": "elevated_indicator", "label": "Elevated indicator" },
+    { "min": 75, "max": 100, "level": "high_indicator", "label": "High indicator" }
+  ],
+  "freshness": {
+    "maxObservationAgeHours": 6,
+    "maxIndicatorAgeHours": 4,
+    "minCoverage": 0.9
+  },
+  "validation": {
+    "maxHourlyMm": 300,
+    "suspectHourlyMm": 100
+  },
+  "missingDataPolicy": "insufficient_data"
+}

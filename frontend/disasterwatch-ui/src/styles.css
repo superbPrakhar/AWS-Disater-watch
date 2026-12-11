@@ -1,0 +1,67 @@
+:root {
+  --bg: #f6f8fb; --fg: #17202a; --muted: #4f5b67; --card: #fff; --line: #cfd8e3;
+  --brand: #123f6d; --brand-fg: #fff; --focus: #ffbf00; --danger: #8c1d18;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); }
+main { max-width: 1200px; margin: 0 auto; padding: 1rem 1rem 3rem; }
+h1 { font-size: 1.7rem; margin: .5rem 0 1rem; }
+h2 { font-size: 1.25rem; margin: 1.5rem 0 .5rem; }
+h3 { margin: .25rem 0; } h4 { margin: 1rem 0 .25rem; }
+a { color: #0b4f9c; }
+.muted { color: var(--muted); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.skip { position: absolute; left: -999px; background: #000; color: #fff; padding: .5rem 1rem; z-index: 2000; }
+.skip:focus { left: 0; top: 0; }
+
+.sample-banner { background: #5a3d9a; color: #fff; text-align: center; padding: .5rem 1rem; font-weight: 600; }
+.site-header { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; background: var(--brand); color: var(--brand-fg); padding: .6rem 1rem; }
+.site-header a { color: var(--brand-fg); text-decoration: none; padding: .25rem .5rem; border-radius: 4px; }
+.site-header a.active, .site-header a:hover { background: rgba(255,255,255,.18); }
+.brand { font-weight: 700; font-size: 1.2rem; }
+.site-header nav { display: flex; gap: .25rem; flex: 1; }
+.account { display: flex; gap: .75rem; align-items: center; }
+.account .muted { color: #dbe7f4; }
+.site-footer { border-top: 1px solid var(--line); padding: 1rem; max-width: 1200px; margin: 0 auto; font-size: .9rem; }
+
+button, .button { font: inherit; background: var(--brand); color: var(--brand-fg); border: 0; border-radius: 6px; padding: .45rem .9rem; cursor: pointer; text-decoration: none; display: inline-block; }
+button:hover, .button:hover { background: #0c2d50; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+button.danger { background: var(--danger); margin-left: .4rem; }
+.account button { background: #fff; color: var(--brand); }
+
+.disclaimer { border: 2px solid #8a5a00; background: #fff6df; padding: .7rem 1rem; border-radius: 6px; margin: .75rem 0; }
+.hero { padding: 1.5rem 0 .5rem; } .lead { font-size: 1.1rem; max-width: 70ch; }
+.state { padding: .6rem .9rem; border-radius: 6px; background: #eaf1f8; border: 1px solid var(--line); }
+.state.warn { background: #fff6df; border-color: #8a5a00; }
+.state.error { background: #fdecea; border-color: var(--danger); color: var(--danger); }
+
+.grid2 { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+@media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+.map { height: 460px; border: 1px solid var(--line); border-radius: 8px; z-index: 0; }
+.detail { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 0 1rem 1rem; }
+
+table { width: 100%; border-collapse: collapse; background: var(--card); margin: .5rem 0; }
+th, td { border: 1px solid var(--line); padding: .45rem .6rem; text-align: left; vertical-align: top; }
+thead th { background: #e6edf5; }
+tr.selected { outline: 3px solid var(--brand); outline-offset: -3px; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: .2rem 1rem; }
+.facts dt { font-weight: 600; } .facts dd { margin: 0; }
+
+.badge { display: inline-flex; align-items: center; gap: .35rem; padding: .15rem .6rem; border-radius: 999px; font-weight: 600; font-size: .9rem;
+  border: 2px solid var(--lvl); color: var(--fg); background: #fff; white-space: nowrap; }
+.badge > span[aria-hidden] { color: var(--lvl); font-size: 1.05em; }
+.badge .score { font-weight: 400; }
+
+.form { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; }
+label { display: flex; flex-direction: column; gap: .25rem; font-weight: 600; }
+label.inline { margin: .5rem 0; max-width: 320px; }
+select, input { font: inherit; padding: .4rem .5rem; border: 1px solid #8a97a5; border-radius: 6px; background: #fff; }
+
+.chart { margin: 1rem 0 0; } .chart svg { width: 100%; height: 190px; background: #fff; border: 1px solid var(--line); }
+.chart .grid { stroke: #dde4ec; } .chart .axis { font-size: 10px; fill: var(--muted); }
+.chart .now { stroke: #111; stroke-dasharray: 4 3; } .chart .gap { font-size: 9px; fill: #8c1d18; }
+.chart figcaption { font-size: .85rem; color: var(--muted); }

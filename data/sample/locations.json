@@ -1,0 +1,10 @@
+[
+  {"locationId": "in-mumbai", "name": "Mumbai", "region": "Maharashtra", "latitude": 19.0760, "longitude": 72.8777},
+  {"locationId": "in-thane", "name": "Thane", "region": "Maharashtra", "latitude": 19.2183, "longitude": 72.9781},
+  {"locationId": "in-alibag", "name": "Alibag (Raigad)", "region": "Maharashtra", "latitude": 18.6414, "longitude": 72.8722},
+  {"locationId": "in-ratnagiri", "name": "Ratnagiri", "region": "Maharashtra", "latitude": 16.9902, "longitude": 73.3120},
+  {"locationId": "in-pune", "name": "Pune", "region": "Maharashtra", "latitude": 18.5204, "longitude": 73.8567},
+  {"locationId": "in-nashik", "name": "Nashik", "region": "Maharashtra", "latitude": 19.9975, "longitude": 73.7898},
+  {"locationId": "in-satara", "name": "Satara", "region": "Maharashtra", "latitude": 17.6805, "longitude": 74.0183},
+  {"locationId": "in-kolhapur", "name": "Kolhapur", "region": "Maharashtra", "latitude": 16.7050, "longitude": 74.2433}
+]
